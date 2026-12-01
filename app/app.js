@@ -242,9 +242,9 @@ function vHome() {
 function fileCard(f, n = 1) {
   const th = f.path && thumbs[f.path]; const img = th && /^image\//.test(String(f.type || '')); const ext = (String(f.name || '').split('.').pop() || '').slice(0, 4).toUpperCase(); const id = esc(f.id);
   return `<div class="frow" draggable="true" data-fid="${id}" title="Glisse vers un dossier à gauche pour déplacer"><div class="ico">${img ? `<img src="${esc(th.url)}" alt="">` : (f.kind === 'link' ? 'LIEN' : f.kind === 'gofile' ? 'GOFILE' : esc(ext || '—'))}</div>
-<div><b title="${esc(f.name)}">${esc(f.name)}</b>${n > 1 ? `<span class="ver" title="${n} versions">v${n}</span>` : ''}<div class="c">${esc(nm(f.author))} · ${esc(ago(f.at))}</div></div>
+<div><b title="${esc(f.name)}">${esc(f.name)}</b>${n > 1 ? `<span class="ver" title="${n} versions">v${n}</span>` : ''}<div class="c">${esc(nm(f.author))} · ${esc(ago(f.at))}</div>${f.note ? `<div class="fnote" title="Note de l’équipe">${esc(f.note)}</div>` : ''}</div>
 <span class="c h1">${esc(f.folder || 'Autre')}</span><span class="c r">${f.size ? esc(size(f.size)) : ''}</span>
-<div class="row end">${n > 1 ? `<button class="sm ghost" data-act="fhist" data-id="${id}">Historique</button>` : ''}<button class="sm" data-act="openfile" data-id="${id}">${f.kind === 'upload' ? 'Télécharger' : 'Ouvrir'}</button>${f.kind !== 'upload' ? `<button class="sm ghost" data-act="copy" data-id="${id}">Copier</button>` : ''}<button class="sm ghost" data-act="delfile" data-id="${id}" aria-label="Supprimer">Supprimer</button></div></div>`
+<div class="row end">${n > 1 ? `<button class="sm ghost" data-act="fhist" data-id="${id}">Historique</button>` : ''}<button class="sm ghost" data-act="filenote" data-id="${id}" title="Ajouter ou modifier une note">${f.note ? 'Note ✓' : 'Note'}</button><button class="sm" data-act="openfile" data-id="${id}">${f.kind === 'upload' ? 'Télécharger' : 'Ouvrir'}</button>${f.kind !== 'upload' ? `<button class="sm ghost" data-act="copy" data-id="${id}">Copier</button>` : ''}<button class="sm ghost" data-act="delfile" data-id="${id}" aria-label="Supprimer">Supprimer</button></div></div>`
 }
 function vFiles() {
   const q = fileQ.toLowerCase(); const cf = curFiles(); const list = cf.filter(({ f }) => (fileFolder === 'Tous' || f.folder === fileFolder) && (!q || String(f.name || '').toLowerCase().includes(q)));
@@ -493,6 +493,15 @@ function linkForm() {
       return W('files', sb.from('files').insert({ name: v.name.trim().slice(0, 200), kind: 'link', url: u.slice(0, 2000), folder: v.folder, space })) }, 'Ajouter');
 }
 
+function fileNote(f) {
+  openModal('Note du fichier', `
+<p class="c" style="margin:-2px 0 10px">${esc(f.name)}</p>
+<label>Note (visible par toute l’équipe)<textarea name="note" rows="4" maxlength="500" placeholder="Ex. version testée OK, à utiliser sur le serveur public">${esc(f.note || '')}</textarea></label>`,
+    v => W('files', sb.from('files').update({ note: (v.note || '').trim().slice(0, 500) }).eq('id', f.id)),
+    'Enregistrer');
+}
+// Reprend la note de la version précédente quand on envoie une nouvelle version du même fichier
+function prevNote(name, sp) { const r = S.files.filter(x => x.name === name && spOf(x) === sp).sort((a, b) => ts(b.at) - ts(a.at))[0]; return (r && r.note) || ''; }
 // ---------- Fichiers ----------
 async function uploadFiles(list) {
   const folder = ($('#upFolder') || {}).value || 'Autre';
@@ -503,7 +512,7 @@ async function uploadFiles(list) {
     const path = `${crypto.randomUUID()}/${safe}`;
     const { error } = await sb.storage.from('files').upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
     if (error) toast(`Impossible d'envoyer ${f.name} : ${errMsg(error)}`);
-    else if (!await W('files', sb.from('files').insert({ name: f.name.slice(0, 200), kind: 'upload', path, size: f.size, type: f.type || '', folder, space }))) await sb.storage.from('files').remove([path]);
+    else if (!await W('files', sb.from('files').insert({ name: f.name.slice(0, 200), kind: 'upload', path, size: f.size, type: f.type || '', folder, space, note: prevNote(f.name, space) }))) await sb.storage.from('files').remove([path]);
     else if (nPrev) toast(`Nouvelle version de « ${f.name} » (v${nPrev + 1}). L'ancienne reste dans l'historique.`);
     uploading = uploading.filter(x => x !== u); render();
   }
@@ -519,7 +528,7 @@ async function goUpload(f, folder) {
     const r = await QG.gofileUpload(f);
     if (!r || !r.ok || !okGo(r.url)) throw new Error((r && r.error) || 'réponse inattendue de Gofile');
     const nPrev = verCount(f.name, sp);
-    if (await W('files', sb.from('files').insert({ name: f.name.slice(0, 200), kind: 'gofile', url: r.url, size: f.size, type: f.type || '', folder, space: sp }))) toast(nPrev ? `Nouvelle version de « ${f.name} » sur Gofile (v${nPrev + 1}). L'ancienne reste dans l'historique.` : `${f.name} envoyé sur Gofile`);
+    if (await W('files', sb.from('files').insert({ name: f.name.slice(0, 200), kind: 'gofile', url: r.url, size: f.size, type: f.type || '', folder, space: sp, note: prevNote(f.name, sp) }))) toast(nPrev ? `Nouvelle version de « ${f.name} » sur Gofile (v${nPrev + 1}). L'ancienne reste dans l'historique.` : `${f.name} envoyé sur Gofile`);
   } catch (e) { toast(`Impossible d'envoyer ${f.name} sur Gofile : ${e.message}`) }
   finally { if (off) off(); uploading = uploading.filter(x => x !== u); render() }
 }
@@ -561,6 +570,7 @@ async function act(a, id, el) {
     case 'openfile': { const f = find('files'); if (f) openFile(f); return }
     case 'copy': { const f = find('files'); const u = f && fileUrl(f); if (!u) return; try { await navigator.clipboard.writeText(u); toast('Lien copié') } catch { toast('Copie impossible') } return }
     case 'delfile': { const f = find('files'); if (!f) return; return confirmDel(`« ${f.name} »`, async () => { if (f.path && f.kind === 'upload') await sb.storage.from('files').remove([f.path]); return W('files', sb.from('files').delete().eq('id', id)) }) }
+    case 'filenote': { const f = find('files'); if (f) fileNote(f); return }
     case 'fhist': return fileHistory(id);
     case 'avdel': return avatarDelete();
     case 'nmode': { const b = $('#nbody'); if (b) noteLive = b.value; noteMode = id; return render() }
