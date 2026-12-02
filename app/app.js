@@ -24,7 +24,7 @@ let view = 'accueil', fileFolder = 'Tous', fileQ = '', noteQ = '', taskMine = fa
 // Catégories propres à chaque espace
 const CATS = {
   serveur: {
-    folders: ['Scripts', 'Maps', 'Visuels', 'Véhicules', 'Docs', 'Audio', 'Autre'],
+    folders: ['Scripts', 'Maps', 'Visuels', 'Véhicules', 'Docs', 'Audio', 'Prompt | IA', 'Autre'],
     ttags: ['Script', 'Map', 'Interface', 'Lore', 'Économie', 'Bug', 'Autre'],
     ntags: ['Idée', 'Code', 'Lore', 'Règles', 'Réunion', 'Autre'],
     filesSub: "Scripts, maps, visuels et liens partagés par l'équipe.",
@@ -33,7 +33,7 @@ const CATS = {
     taskEx: 'Ex. Script de permis de conduire'
   },
   cheat: {
-    folders: ['Builds', 'Sources', 'Offsets', 'Bypass', 'Configs', 'Menu / UI', 'Outils', 'Docs', 'Autre'],
+    folders: ['Builds', 'Sources', 'Offsets', 'Bypass', 'Configs', 'Menu / UI', 'Outils', 'Docs', 'Prompt | IA', 'Autre'],
     ttags: ['Fonctionnalité', 'Menu / UI', 'Mise à jour', 'Bug', 'Test', 'Release', 'Autre'],
     ntags: ['Idée', 'Code', 'Recherche', 'Changelog', 'Réunion', 'Autre'],
     filesSub: "Builds, sources, offsets et configs partagés par l'équipe.",
@@ -42,7 +42,7 @@ const CATS = {
     taskEx: 'Ex. Nouvelle option du menu'
   },
   youtube: {
-    folders: ['Rushs', 'Audio', 'Musiques', 'Miniatures', 'Montages', 'Scripts vidéo', 'Docs', 'Autre'],
+    folders: ['Rushs', 'Audio', 'Musiques', 'Miniatures', 'Montages', 'Scripts vidéo', 'Docs', 'Prompt | IA', 'Autre'],
     ttags: ['Tournage', 'Montage', 'Miniature', 'Idée', 'Publication', 'Autre'],
     ntags: ['Idée', 'Script', 'Recherche', 'Planning', 'Réunion', 'Autre'],
     filesSub: "Rushs, audio, musiques, miniatures et montages de la chaîne.",
